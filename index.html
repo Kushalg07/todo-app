@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tiny To‑Do — Preact</title>
+  <meta name="description" content="A fast, minimalist to-do list built with Preact + HTM (no build step).">
+  <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2300a3ff'/%3E%3Cpath d='M28 54l12 12 32-34' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11162a;
+      --muted: #a6b0cf;
+      --text: #f4f7ff;
+      --accent: #46b3ff;
+      --accent-2: #7ce6a6;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      background: radial-gradient(1200px 800px at 20% -10%, #132148 0%, transparent 60%),
+                  radial-gradient(1000px 700px at 120% 10%, #0f1a3a 0%, transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00)) , var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,.05);
+    }
+    header {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .title h1 {
+      font-size: clamp(22px, 3.6vw, 28px);
+      margin: 0;
+      letter-spacing: .2px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(124, 230, 166, .15);
+      color: var(--accent-2);
+      border: 1px solid rgba(124,230,166,.35);
+    }
+    .row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr auto;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(0,0,0,.25);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+    input::placeholder { color: #7f89a8; }
+    button {
+      border: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0)) , #1b2546;
+      border: 1px solid rgba(255,255,255,.12);
+      transition: transform .04s ease, filter .2s ease;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px) scale(.99); }
+    .btn-primary { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0)) , #123b6e; border-color: rgba(70,179,255,.6); }
+    .btn-ghost { background: rgba(255,255,255,.04); }
+    .btn-danger { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0)) , #5a1f2a; border-color: rgba(255,107,107,.45); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 2px;
+    }
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filters button[aria-pressed="true"] {
+      outline: 2px solid var(--accent);
+      background: rgba(70,179,255,.16);
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 8px;
+      display: grid;
+      gap: 10px;
+    }
+    .item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.1);
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .item input[type="checkbox"] {
+      width: 20px; height: 20px;
+      accent-color: var(--accent);
+    }
+    .item label {
+      display: block;
+      word-break: break-word;
+    }
+    .item.done label {
+      color: #8b94b2;
+      text-decoration: line-through;
+    }
+    .item .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .empty {
+      text-align: center;
+      color: #9aa5c7;
+      padding: 16px 8px 6px;
+      font-size: 15px;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    a.link { color: var(--accent); text-decoration: none; }
+    a.link:hover { text-decoration: underline; }
+    small.kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      border: 1px solid rgba(255,255,255,.15);
+      background: rgba(255,255,255,.05);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app" role="application" aria-label="To‑Do application"></div>
+
+  <script type="module">
+    import { html, render, useState, useEffect, useRef } from 'https://unpkg.com/htm/preact/standalone.module.js';
+
+    const uid = () => Math.random().toString(36).slice(2, 10);
+
+    const STORAGE_KEY = 'tiny-todo-v1';
+
+    function useLocalStorage(key, initial) {
+      const [value, setValue] = useState(() => {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : initial;
+        } catch (e) { return initial; }
+      });
+      useEffect(() => {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+      }, [key, value]);
+      return [value, setValue];
+    }
+
+    function App() {
+      const [todos, setTodos] = useLocalStorage(STORAGE_KEY, []);
+      const [filter, setFilter] = useState('all'); // all | active | completed
+      const [text, setText] = useState('');
+
+      const inputRef = useRef(null);
+
+      const addTodo = () => {
+        const t = text.trim();
+        if (!t) return;
+        setTodos([{ id: uid(), text: t, done: false, createdAt: Date.now() }, ...todos]);
+        setText('');
+        inputRef.current?.focus();
+      };
+
+      const toggleTodo = (id) => setTodos(todos.map(t => t.id === id ? { ...t, done: !t.done } : t));
+
+      const removeTodo = (id) => setTodos(todos.filter(t => t.id !== id));
+
+      const clearCompleted = () => setTodos(todos.filter(t => !t.done));
+
+      const updateText = (id, newText) => setTodos(todos.map(t => t.id === id ? { ...t, text: newText } : t));
+
+      const filtered = todos.filter(t => filter === 'all' ? true : filter === 'active' ? !t.done : t.done);
+      const remaining = todos.filter(t => !t.done).length;
+
+      useEffect(() => {
+        const onKey = (e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addTodo();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [text, todos]);
+
+      return html`
+        <header>
+          <div class="title">
+            <h1>Tiny To‑Do</h1>
+            <span class="badge">${todos.length} total</span>
+          </div>
+          <div class="row" role="group" aria-label="Add a new task">
+            <input ref=${inputRef} aria-label="New task" type="text" placeholder="What needs doing? (press Enter)" value=${text}
+              onInput=${(e) => setText(e.currentTarget.value)}
+              onKeyDown=${(e) => { if (e.key === 'Enter') addTodo(); }}
+            />
+            <button class="btn-primary" onClick=${addTodo} title="Add (Ctrl/Cmd + Enter)">Add</button>
+          </div>
+        </header>
+
+        <div class="controls">
+          <div class="filters" role="tablist" aria-label="Filter tasks">
+            ${['all','active','completed'].map(f => html`
+              <button role="tab" aria-pressed=${filter===f} onClick=${() => setFilter(f)}>${f[0].toUpperCase() + f.slice(1)}</button>
+            `)}
+          </div>
+          <div class="actions">
+            <button class="btn-ghost" disabled=${todos.length===0} onClick=${clearCompleted} title="Remove all completed tasks">Clear completed</button>
+          </div>
+        </div>
+
+        ${filtered.length === 0 ? html`
+          <div class="empty">No tasks here — add something to get started 🚀</div>
+        ` : html`
+          <ul aria-live="polite">
+            ${filtered.map(t => html`<${TodoItem} key=${t.id} todo=${t} onToggle=${toggleTodo} onRemove=${removeTodo} onEdit=${updateText} />`)}
+          </ul>
+        `}
+
+        <footer>
+          <div><strong>${remaining}</strong> ${remaining === 1 ? 'task' : 'tasks'} left</div>
+          <div>Built with <a class="link" href="https://preactjs.com/" target="_blank" rel="noreferrer noopener">Preact</a> • <small class="kbd">Ctrl/Cmd + Enter</small> to add</div>
+        </footer>
+      `;
+    }
+
+    function TodoItem({ todo, onToggle, onRemove, onEdit }) {
+      const [editing, setEditing] = useState(false);
+      const [draft, setDraft] = useState(todo.text);
+      const inputRef = useRef(null);
+
+      useEffect(() => { if (editing) inputRef.current?.focus(); }, [editing]);
+
+      const commit = () => {
+        const t = draft.trim();
+        if (t) onEdit(todo.id, t);
+        setEditing(false);
+      };
+
+      return html`
+        <li class=${'item ' + (todo.done ? 'done' : '')}>
+          <input id=${'cb-'+todo.id} type="checkbox" checked=${todo.done} onChange=${() => onToggle(todo.id)} />
+          <label for=${'cb-'+todo.id} onDblClick=${() => setEditing(true)}>
+            ${editing
+              ? html`<input ref=${inputRef} type="text" value=${draft}
+                    onInput=${e => setDraft(e.currentTarget.value)}
+                    onBlur=${commit}
+                    onKeyDown=${e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setDraft(todo.text); setEditing(false); } }}
+                />`
+              : todo.text}
+          </label>
+          <div class="actions">
+            ${editing
+              ? html`<button class="btn-primary" onClick=${commit} title="Save edit">Save</button>`
+              : html`<button class="btn-ghost" onClick=${() => setEditing(true)} title="Edit task">Edit</button>`}
+            <button class="btn-danger" onClick=${() => onRemove(todo.id)} title="Delete task">Delete</button>
+          </div>
+        </li>
+      `;
+    }
+
+    render(html`<${App} />`, document.getElementById('app'));
+  </script>
+</body>
+</html>
